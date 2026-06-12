@@ -40,4 +40,3 @@ Managing events manually can be time-consuming and error-prone. This project pro
 ---
 
 ## 🗂 Project Structure
-
