@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Events | EventQR</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .event-card h3 { font-size: 20px; margin-bottom: 8px; color: #1e293b; }
+        .event-desc { color: #64748b; font-size: 14px; margin-bottom: 10px; }
+        .event-meta { font-size: 14px; color: #475569; margin-bottom: 4px; }
+        .event-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .no-events { text-align:center; padding:48px 0; }
+        .no-events .icon { font-size: 64px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <h2>📅 Events</h2>
+    <a href="{{ url_for('dashboard') }}">← Dashboard</a>
+</div>
+
+<div class="container">
+
+    {% if current_user.role == 'admin' %}
+    <div style="margin-bottom:20px;">
+        <a class="btn" href="{{ url_for('create_event') }}">➕ Create New Event</a>
+    </div>
+    {% endif %}
+
+    {% if events %}
+        {% for event in events %}
+        <div class="event-card">
+            <h3>{{ event.title }}</h3>
+            <p class="event-desc">{{ event.description }}</p>
+            <p class="event-meta">📅 {{ event.date }} &nbsp;|&nbsp; ⏰ {{ event.time }}</p>
+            <p class="event-meta">📍 {{ event.location }}</p>
+
+            <div class="event-actions">
+                {% if current_user.role == 'user' %}
+                    <a class="btn" href="{{ url_for('register_event', event_id=event.id) }}">🎫 Register</a>
+                {% endif %}
+
+                {% if current_user.role == 'admin' %}
+                    <a class="btn btn-secondary" href="{{ url_for('event_participants', event_id=event.id) }}">👥 Participants</a>
+                    <a class="btn" href="{{ url_for('edit_event', event_id=event.id) }}">✏ Edit</a>
+                    <a class="btn btn-danger"
+                       href="{{ url_for('delete_event', event_id=event.id) }}"
+                       onclick="return confirm('Delete this event?')">🗑 Delete</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="no-events">
+            <div class="icon">📭</div>
+            <p style="color:#64748b; font-size:16px;">No events available yet.</p>
+            {% if current_user.role == 'admin' %}
+            <a class="btn" href="{{ url_for('create_event') }}" style="margin-top:16px; display:inline-block;">➕ Create First Event</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+</div>
+
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

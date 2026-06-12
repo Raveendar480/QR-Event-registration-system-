@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Event Participants – {{ event.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .participant-table { width:100%; border-collapse:collapse; margin-top:16px; }
+        .participant-table th, .participant-table td { padding:12px 14px; border:1px solid #e5e7eb; text-align:left; }
+        .participant-table th { background:#f1f5f9; font-weight:600; color:#1e293b; }
+        .badge-present { background:#dcfce7; color:#166534; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+        .badge-absent  { background:#fef9c3; color:#854d0e; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+        .add-form { display:flex; gap:10px; align-items:center; margin-top:10px; }
+        .add-form select { padding:10px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:14px; min-width:220px; }
+        .section-title { font-size:18px; font-weight:700; color:#1e293b; margin:24px 0 10px; }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <h2>👥 Participants – {{ event.title }}</h2>
+    <a href="{{ url_for('view_events') }}">← Back to Events</a>
+</div>
+
+<div class="container">
+
+    <p style="color:#64748b; margin-bottom:16px;">
+        📅 {{ event.date }} &nbsp;|&nbsp; ⏰ {{ event.time }} &nbsp;|&nbsp; 📍 {{ event.location }}
+    </p>
+
+    <div class="section-title">Registered Participants ({{ reg_with_users|length }})</div>
+
+    {% if reg_with_users %}
+    <table class="participant-table">
+        <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Department</th>
+            <th>Attendance</th>
+            <th>Action</th>
+        </tr>
+        {% for item in reg_with_users %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ item.user.name if item.user else 'Unknown' }}</td>
+            <td>{{ item.user.email if item.user else '—' }}</td>
+            <td>{{ item.user.phone if item.user and item.user.phone else '—' }}</td>
+            <td>{{ item.user.department if item.user and item.user.department else '—' }}</td>
+            <td>
+                {% if item.reg.attendance == 'Present' %}
+                    <span class="badge-present">✅ Present</span>
+                {% else %}
+                    <span class="badge-absent">⏳ Absent</span>
+                {% endif %}
+            </td>
+            <td>
+                <a class="btn btn-danger"
+                   href="{{ url_for('remove_participant', reg_id=item.reg.id) }}"
+                   onclick="return confirm('Remove {{ item.user.name if item.user else 'this participant' }}?')">
+                   ❌ Remove
+                </a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+        <p style="color:#64748b; text-align:center; padding:24px;">No participants registered yet.</p>
+    {% endif %}
+
+    <div class="section-title">Add Participant</div>
+    <form method="POST" action="{{ url_for('add_participant', event_id=event.id) }}">
+        <div class="add-form">
+            <select name="user_id" required>
+                <option value="">— Select a user —</option>
+                {% for u in all_users %}
+                <option value="{{ u.id }}">{{ u.name }} ({{ u.email }})</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn">➕ Add Participant</button>
+        </div>
+    </form>
+
+</div>
+
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

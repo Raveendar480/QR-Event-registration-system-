@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Event | EventQR</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>➕ Create Event</h2>
+    <a href="{{ url_for('view_events') }}">← Back to Events</a>
+</div>
+
+<div class="container">
+    <h2 style="margin-bottom:24px;">Create New Event</h2>
+    <form method="POST">
+        <label>Event Title</label>
+        <input type="text" name="title" placeholder="e.g. Annual Tech Fest 2025" required>
+
+        <label>Description</label>
+        <textarea name="description" placeholder="Event description..." required></textarea>
+
+        <label>Date</label>
+        <input type="date" name="date" required>
+
+        <label>Time</label>
+        <input type="time" name="time" required>
+
+        <label>Location</label>
+        <input type="text" name="location" placeholder="e.g. FAST University, Karachi" required>
+
+        <button type="submit">✅ Create Event</button>
+    </form>
+</div>
+
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

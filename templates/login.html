@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Event Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --navy:#0f172a; --blue:#3b82f6; --cyan:#06b6d4; --muted:#94a3b8; }
+        body { font-family:'Sora',sans-serif; min-height:100vh; background:var(--navy); display:flex; overflow:hidden; }
+
+        .left-panel {
+            width:48%; background:linear-gradient(145deg,#0f172a 0%,#1e3a5f 60%,#0e2a50 100%);
+            display:flex; flex-direction:column; justify-content:center; padding:60px;
+            position:relative; overflow:hidden;
+        }
+        .left-panel::before { content:''; position:absolute; top:-120px; left:-120px; width:400px; height:400px;
+            background:radial-gradient(circle,rgba(59,130,246,.18) 0%,transparent 70%); border-radius:50%; }
+        .left-panel::after  { content:''; position:absolute; bottom:-80px; right:-80px; width:300px; height:300px;
+            background:radial-gradient(circle,rgba(6,182,212,.15) 0%,transparent 70%); border-radius:50%; }
+
+        .brand { display:flex; align-items:center; gap:14px; margin-bottom:60px; position:relative; z-index:1; }
+        .brand-icon { width:48px; height:48px; background:linear-gradient(135deg,var(--blue),var(--cyan));
+            border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; }
+        .brand-name { font-family:'Space Mono',monospace; font-size:15px; color:white; font-weight:700; }
+        .brand-sub  { font-size:11px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; }
+
+        .hero-text { position:relative; z-index:1; }
+        .hero-text h1 { font-size:42px; font-weight:700; color:white; line-height:1.2; margin-bottom:16px; }
+        .hero-text h1 span { background:linear-gradient(90deg,var(--blue),var(--cyan));
+            -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .hero-text p { color:var(--muted); font-size:15px; line-height:1.7; max-width:320px; }
+
+        .features { margin-top:48px; display:flex; flex-direction:column; gap:16px; position:relative; z-index:1; }
+        .feature-item { display:flex; align-items:center; gap:14px; }
+        .feature-dot { width:32px; height:32px; border-radius:8px;
+            background:rgba(59,130,246,.15); border:1px solid rgba(59,130,246,.3);
+            display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+        .feature-item span { color:#cbd5e1; font-size:14px; }
+
+        .right-panel { flex:1; display:flex; align-items:center; justify-content:center; padding:40px; background:#0f172a; }
+        .login-card  { width:100%; max-width:420px; animation:slideUp .5s ease forwards; }
+        @keyframes slideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+        .card-header { margin-bottom:36px; }
+        .card-header h2 { font-size:26px; font-weight:700; color:white; margin-bottom:6px; }
+        .card-header p  { color:var(--muted); font-size:14px; }
+
+        .flash-error { padding:12px 14px; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3);
+            border-radius:8px; color:#fca5a5; font-size:13px; margin-bottom:20px;
+            display:flex; align-items:center; gap:8px; }
+
+        .form-group { margin-bottom:20px; }
+        .form-group label { display:block; font-size:13px; font-weight:500; color:#cbd5e1; margin-bottom:8px; }
+        .input-wrap { position:relative; }
+        .input-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%);
+            font-size:16px; color:var(--muted); pointer-events:none; }
+        .form-group input { width:100%; padding:13px 14px 13px 44px;
+            background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+            border-radius:10px; color:white; font-size:14px; font-family:'Sora',sans-serif;
+            transition:border-color .2s,background .2s; outline:none; }
+        .form-group input::placeholder { color:#475569; }
+        .form-group input:focus { border-color:var(--blue); background:rgba(59,130,246,.07); }
+
+        .eye-toggle { position:absolute; right:14px; top:50%; transform:translateY(-50%);
+            background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; }
+
+        .form-options { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+        .remember-me  { display:flex; align-items:center; gap:8px; cursor:pointer; }
+        .remember-me input[type="checkbox"] { width:16px; height:16px; accent-color:var(--blue); }
+        .remember-me span { font-size:13px; color:var(--muted); }
+        .forgot-link  { font-size:13px; color:var(--blue); text-decoration:none; }
+
+        .btn-login { width:100%; padding:14px; background:linear-gradient(135deg,var(--blue),var(--cyan));
+            color:white; border:none; border-radius:10px; font-size:15px; font-weight:600;
+            font-family:'Sora',sans-serif; cursor:pointer; transition:opacity .2s,transform .1s; }
+        .btn-login:hover  { opacity:.9; }
+        .btn-login:active { transform:scale(.99); }
+
+        .divider { display:flex; align-items:center; gap:12px; margin:24px 0; }
+        .divider hr { flex:1; border:none; border-top:1px solid rgba(255,255,255,.08); }
+        .divider span { font-size:12px; color:#475569; white-space:nowrap; }
+
+        .register-link { text-align:center; font-size:14px; color:var(--muted); }
+        .register-link a { color:var(--blue); font-weight:600; text-decoration:none; }
+
+        @media(max-width:768px){ .left-panel{display:none;} .right-panel{padding:24px;} }
+    </style>
+</head>
+<body>
+
+<div class="left-panel">
+    <div class="brand">
+        <div class="brand-icon">🎟️</div>
+        <div>
+            <div class="brand-name">EventQR</div>
+            <div class="brand-sub">Management System</div>
+        </div>
+    </div>
+    <div class="hero-text">
+        <h1>Manage Events<br>with <span>Smart QR</span></h1>
+        <p>Streamlined event registration, instant QR attendance tracking, and real-time analytics — all in one place.</p>
+    </div>
+    <div class="features">
+        <div class="feature-item"><div class="feature-dot">📲</div><span>Instant QR code on registration</span></div>
+        <div class="feature-item"><div class="feature-dot">✅</div><span>Live camera scanner for attendance</span></div>
+        <div class="feature-item"><div class="feature-dot">📊</div><span>Full attendance reports & CSV export</span></div>
+    </div>
+</div>
+
+<div class="right-panel">
+    <div class="login-card">
+        <div class="card-header">
+            <h2>Welcome back 👋</h2>
+            <p>Sign in to your account to continue</p>
+        </div>
+
+        {% if login_failed %}
+        <div class="flash-error">⚠️ Invalid email or password. Please try again.</div>
+        {% endif %}
+
+        <form method="POST">
+            <div class="form-group">
+                <label>Email Address</label>
+                <div class="input-wrap">
+                    <span class="input-icon">✉️</span>
+                    <input type="email" name="email" placeholder="you@example.com" required autocomplete="email">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <div class="input-wrap">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" name="password" id="passwordInput" placeholder="Enter your password" required autocomplete="current-password">
+                    <button type="button" class="eye-toggle" onclick="togglePassword()">👁️</button>
+                </div>
+            </div>
+            <div class="form-options">
+                <label class="remember-me">
+                    <input type="checkbox" name="remember">
+                    <span>Remember me</span>
+                </label>
+                <a href="#" class="forgot-link">Forgot password?</a>
+            </div>
+            <button type="submit" class="btn-login">Sign In →</button>
+        </form>
+
+        <div class="divider"><hr><span>Don't have an account?</span><hr></div>
+        <div class="register-link">New here? <a href="/register">Create an account</a></div>
+    </div>
+</div>
+
+<script>
+function togglePassword() {
+    const i = document.getElementById('passwordInput');
+    i.type = i.type === 'password' ? 'text' : 'password';
+}
+</script>
+</body>
+</html>

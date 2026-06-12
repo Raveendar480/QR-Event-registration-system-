@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | Event Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+        :root{--navy:#0f172a;--blue:#3b82f6;--cyan:#06b6d4;--green:#10b981;--muted:#94a3b8}
+        body{font-family:'Sora',sans-serif;min-height:100vh;background:var(--navy);display:flex}
+
+        .left-panel{width:42%;background:linear-gradient(160deg,#0f172a 0%,#134e4a 60%,#0f172a 100%);
+            display:flex;flex-direction:column;justify-content:center;padding:60px;position:relative;overflow:hidden}
+        .left-panel::before{content:'';position:absolute;top:-100px;right:-100px;width:350px;height:350px;
+            background:radial-gradient(circle,rgba(16,185,129,.15) 0%,transparent 70%);border-radius:50%}
+        .left-panel::after{content:'';position:absolute;bottom:-80px;left:-80px;width:280px;height:280px;
+            background:radial-gradient(circle,rgba(6,182,212,.12) 0%,transparent 70%);border-radius:50%}
+
+        .brand{display:flex;align-items:center;gap:14px;margin-bottom:50px;position:relative;z-index:1}
+        .brand-icon{width:48px;height:48px;background:linear-gradient(135deg,var(--green),var(--cyan));
+            border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+        .brand-name{font-family:'Space Mono',monospace;font-size:15px;color:white;font-weight:700}
+        .brand-sub{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+
+        .hero-text{position:relative;z-index:1}
+        .hero-text h1{font-size:38px;font-weight:700;color:white;line-height:1.2;margin-bottom:14px}
+        .hero-text h1 span{background:linear-gradient(90deg,var(--green),var(--cyan));
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .hero-text p{color:var(--muted);font-size:14px;line-height:1.7}
+
+        .steps{margin-top:44px;position:relative;z-index:1}
+        .steps h4{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#475569;margin-bottom:18px}
+        .step{display:flex;gap:14px;margin-bottom:18px;align-items:flex-start}
+        .step-num{width:28px;height:28px;flex-shrink:0;border-radius:50%;
+            background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);
+            display:flex;align-items:center;justify-content:center;
+            font-size:12px;font-weight:700;color:var(--green);font-family:'Space Mono',monospace}
+        .step-info strong{display:block;font-size:13px;color:#e2e8f0;margin-bottom:2px}
+        .step-info span{font-size:12px;color:var(--muted)}
+
+        .right-panel{flex:1;display:flex;align-items:center;justify-content:center;padding:40px;background:#0f172a}
+        .register-card{width:100%;max-width:460px;animation:slideUp .5s ease forwards}
+        @keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+        .card-header{margin-bottom:30px}
+        .card-header h2{font-size:26px;font-weight:700;color:white;margin-bottom:6px}
+        .card-header p{color:var(--muted);font-size:14px}
+
+        .progress-bar{display:flex;gap:6px;margin-bottom:28px}
+        .progress-bar .seg{flex:1;height:3px;background:rgba(255,255,255,.1);border-radius:2px;transition:background .3s}
+        .progress-bar .seg.active{background:var(--green)}
+
+        .section-label{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+            color:var(--green);margin-bottom:16px;margin-top:24px}
+
+        .flash-error{padding:12px 14px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);
+            border-radius:8px;color:#fca5a5;font-size:13px;margin-bottom:20px}
+
+        .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        .form-group{margin-bottom:16px}
+        .form-group label{display:block;font-size:13px;font-weight:500;color:#cbd5e1;margin-bottom:7px}
+        .input-wrap{position:relative}
+        .input-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);
+            font-size:15px;color:var(--muted);pointer-events:none}
+        .form-group input,.form-group select{width:100%;padding:12px 13px 12px 42px;
+            background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+            border-radius:10px;color:white;font-size:14px;font-family:'Sora',sans-serif;
+            transition:border-color .2s,background .2s;outline:none;-webkit-appearance:none}
+        .form-group select option{background:#1e293b}
+        .form-group input::placeholder{color:#475569}
+        .form-group input:focus,.form-group select:focus{border-color:var(--green);background:rgba(16,185,129,.07)}
+
+        .pw-strength-bar{height:3px;border-radius:2px;margin-top:6px;background:rgba(255,255,255,.08);overflow:hidden}
+        .pw-strength-fill{height:100%;width:0%;border-radius:2px;transition:width .3s,background .3s}
+        .pw-hint{font-size:11px;color:var(--muted);margin-top:4px}
+
+        .terms-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:24px;margin-top:8px}
+        .terms-row input[type="checkbox"]{width:16px;height:16px;accent-color:var(--green);margin-top:2px;flex-shrink:0}
+        .terms-row span{font-size:13px;color:var(--muted);line-height:1.5}
+        .terms-row a{color:var(--green);text-decoration:none}
+
+        .btn-register{width:100%;padding:14px;background:linear-gradient(135deg,var(--green),var(--cyan));
+            color:white;border:none;border-radius:10px;font-size:15px;font-weight:600;
+            font-family:'Sora',sans-serif;cursor:pointer;transition:opacity .2s,transform .1s}
+        .btn-register:hover{opacity:.9}
+        .btn-register:active{transform:scale(.99)}
+
+        .login-link{text-align:center;font-size:14px;color:var(--muted);margin-top:20px}
+        .login-link a{color:var(--green);font-weight:600;text-decoration:none}
+
+        .phone-wrap{display:flex;gap:8px}
+        .phone-prefix{padding:12px 13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+            border-radius:10px;color:var(--muted);font-size:14px;font-family:'Space Mono',monospace;
+            white-space:nowrap;display:flex;align-items:center}
+        .phone-wrap input{padding-left:13px !important}
+
+        @media(max-width:768px){.left-panel{display:none}.right-panel{padding:24px}.form-row{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+
+<div class="left-panel">
+    <div class="brand">
+        <div class="brand-icon">🎟️</div>
+        <div><div class="brand-name">EventQR</div><div class="brand-sub">Management System</div></div>
+    </div>
+    <div class="hero-text">
+        <h1>Join the<br><span>Smart Event</span><br>Platform</h1>
+        <p>Register once, attend events with a single scan. No paperwork, no queues.</p>
+    </div>
+    <div class="steps">
+        <h4>How it works</h4>
+        <div class="step"><div class="step-num">01</div><div class="step-info"><strong>Create your account</strong><span>Fill in your details below</span></div></div>
+        <div class="step"><div class="step-num">02</div><div class="step-info"><strong>Register for events</strong><span>Browse and join available events</span></div></div>
+        <div class="step"><div class="step-num">03</div><div class="step-info"><strong>Get your QR code</strong><span>Your unique QR is auto-generated</span></div></div>
+        <div class="step"><div class="step-num">04</div><div class="step-info"><strong>Show up & scan</strong><span>Attendance marked instantly</span></div></div>
+    </div>
+</div>
+
+<div class="right-panel">
+    <div class="register-card">
+        <div class="card-header">
+            <h2>Create Account ✨</h2>
+            <p>Fill in your details to get started</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="seg active" id="seg1"></div>
+            <div class="seg" id="seg2"></div>
+            <div class="seg" id="seg3"></div>
+        </div>
+
+        {% if error %}
+        <div class="flash-error">⚠️ {{ error }}</div>
+        {% endif %}
+
+        <form method="POST" id="registerForm">
+
+            <div class="section-label">👤 Personal Info</div>
+            <div class="form-group">
+                <label>Full Name</label>
+                <div class="input-wrap">
+                    <span class="input-icon">📝</span>
+                    <input type="text" name="name" placeholder="Ali Khan" required>
+                </div>
+            </div>
+
+            <div class="section-label">📬 Contact Details</div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <div class="input-wrap">
+                    <span class="input-icon">✉️</span>
+                    <input type="email" name="email" placeholder="ali@example.com" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <div class="phone-wrap">
+                    <div class="phone-prefix">🇵🇰 +92</div>
+                    <div class="input-wrap" style="flex:1">
+                        <input type="tel" name="phone" placeholder="3XX XXXXXXX" pattern="[0-9]{10}" maxlength="10">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-label">🏢 Organization Info</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Department / Field</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">🏢</span>
+                        <select name="department">
+                            <option value="">Select...</option>
+                            <option>Computer Science</option>
+                            <option>Software Engineering</option>
+                            <option>Business / MBA</option>
+                            <option>Electrical Engineering</option>
+                            <option>Data Science</option>
+                            <option>Design / Arts</option>
+                            <option>Marketing</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Role / Year</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">🎓</span>
+                        <select name="year">
+                            <option value="">Select...</option>
+                            <option>1st Year</option>
+                            <option>2nd Year</option>
+                            <option>3rd Year</option>
+                            <option>4th Year</option>
+                            <option>Graduate</option>
+                            <option>Faculty</option>
+                            <option>External</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-label">🔐 Security</div>
+            <div class="form-group">
+                <label>Password</label>
+                <div class="input-wrap">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" name="password" id="pwInput" placeholder="Min. 8 characters" required minlength="8" oninput="checkStrength(this.value)">
+                </div>
+                <div class="pw-strength-bar"><div class="pw-strength-fill" id="pwFill"></div></div>
+                <div class="pw-hint" id="pwHint">Enter a password</div>
+            </div>
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <div class="input-wrap">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" name="confirm_password" id="pwConfirm" placeholder="Re-enter password" required>
+                </div>
+            </div>
+
+            <div class="terms-row">
+                <input type="checkbox" id="terms" required>
+                <span>I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></span>
+            </div>
+
+            <button type="submit" class="btn-register">Create My Account →</button>
+        </form>
+
+        <div class="login-link">Already have an account? <a href="/login">Sign in</a></div>
+    </div>
+</div>
+
+<script>
+function checkStrength(val) {
+    const fill = document.getElementById('pwFill');
+    const hint = document.getElementById('pwHint');
+    let score = 0;
+    if (val.length >= 8) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const c = [{w:'0%',bg:'transparent',msg:'Enter a password'},{w:'25%',bg:'#ef4444',msg:'🔴 Weak'},
+               {w:'50%',bg:'#f59e0b',msg:'🟡 Fair'},{w:'75%',bg:'#3b82f6',msg:'🔵 Good'},{w:'100%',bg:'#10b981',msg:'🟢 Strong'}];
+    fill.style.width = c[score].w; fill.style.background = c[score].bg; hint.textContent = c[score].msg;
+}
+const form = document.getElementById('registerForm');
+form.addEventListener('input', () => {
+    const inputs = form.querySelectorAll('input[required]');
+    const filled = [...inputs].filter(i => i.value.trim() !== '').length;
+    const pct = filled / inputs.length;
+    document.getElementById('seg1').classList.toggle('active', pct > 0);
+    document.getElementById('seg2').classList.toggle('active', pct > 0.4);
+    document.getElementById('seg3').classList.toggle('active', pct > 0.8);
+});
+document.getElementById('pwConfirm').addEventListener('input', function() {
+    this.style.borderColor = this.value === document.getElementById('pwInput').value ? '#10b981' : '#ef4444';
+});
+</script>
+</body>
+</html>

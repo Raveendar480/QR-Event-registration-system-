@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Attendance Report</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .report-table { width:100%; border-collapse:collapse; margin-top:16px; font-size:14px; }
+        .report-table th, .report-table td { padding:11px 14px; border:1px solid #e5e7eb; text-align:left; }
+        .report-table th { background:#f1f5f9; font-weight:600; color:#1e293b; }
+        .report-table tr:hover td { background:#f8fafc; }
+        .badge-present { background:#dcfce7; color:#166534; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+        .badge-absent  { background:#fef9c3; color:#854d0e; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+        .summary-bar { display:flex; gap:16px; margin-bottom:24px; flex-wrap:wrap; }
+        .summary-card { background:#f1f5f9; border-radius:10px; padding:14px 20px; text-align:center; min-width:120px; }
+        .summary-card .num { font-size:28px; font-weight:700; color:#1e293b; }
+        .summary-card .lbl { font-size:12px; color:#64748b; margin-top:2px; }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <h2>📊 Attendance Report</h2>
+    <a href="{{ url_for('dashboard') }}">← Dashboard</a>
+</div>
+
+<div class="container">
+
+    {% set total   = report_data|length %}
+    {% set present = report_data|selectattr('reg.attendance','equalto','Present')|list|length %}
+    {% set absent  = total - present %}
+
+    <div class="summary-bar">
+        <div class="summary-card"><div class="num">{{ total }}</div><div class="lbl">Total Registrations</div></div>
+        <div class="summary-card" style="background:#dcfce7;"><div class="num" style="color:#166534;">{{ present }}</div><div class="lbl">Present</div></div>
+        <div class="summary-card" style="background:#fef9c3;"><div class="num" style="color:#854d0e;">{{ absent }}</div><div class="lbl">Absent</div></div>
+    </div>
+
+    <a class="btn" href="{{ url_for('download_attendance_report') }}">⬇ Download CSV</a>
+
+    {% if report_data %}
+    <table class="report-table">
+        <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Event</th>
+            <th>Date</th>
+            <th>Attendance</th>
+        </tr>
+        {% for item in report_data %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ item.user.name  if item.user  else 'Unknown' }}</td>
+            <td>{{ item.user.email if item.user  else '—' }}</td>
+            <td>{{ item.user.department if item.user and item.user.department else '—' }}</td>
+            <td>{{ item.event.title if item.event else 'Unknown' }}</td>
+            <td>{{ item.event.date  if item.event else '—' }}</td>
+            <td>
+                {% if item.reg.attendance == 'Present' %}
+                    <span class="badge-present">✅ Present</span>
+                {% else %}
+                    <span class="badge-absent">⏳ Absent</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+        <p style="color:#64748b; text-align:center; padding:32px;">No registrations yet.</p>
+    {% endif %}
+
+</div>
+
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

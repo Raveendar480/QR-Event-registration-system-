@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance | QR Scanner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="{{ url_for('static', filename='jsQR.js') }}"></script>
+    <style>
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+        :root{--navy:#0f172a;--slate:#1e293b;--blue:#3b82f6;--cyan:#06b6d4;--green:#10b981;--red:#ef4444;--muted:#94a3b8}
+        body{font-family:'Sora',sans-serif;background:var(--navy);min-height:100vh;color:white}
+
+        .navbar{background:rgba(30,41,59,.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.07);
+            padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+        .navbar-left{display:flex;align-items:center;gap:14px}
+        .nav-logo{width:38px;height:38px;background:linear-gradient(135deg,var(--blue),var(--cyan));
+            border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px}
+        .nav-title{font-family:'Space Mono',monospace;font-size:14px;font-weight:700}
+        .nav-sub{font-size:11px;color:var(--muted)}
+        .navbar a{color:var(--muted);font-size:13px;text-decoration:none;padding:6px 14px;
+            border:1px solid rgba(255,255,255,.1);border-radius:8px;transition:all .2s}
+        .navbar a:hover{color:white;border-color:rgba(255,255,255,.25)}
+
+        .page{max-width:1100px;margin:0 auto;padding:36px 24px;display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+        .card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:28px}
+        .card-title{font-size:16px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+        .card-desc{font-size:13px;color:var(--muted);margin-bottom:22px}
+
+        .scanner-wrap{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:1}
+        #cameraFeed{width:100%;height:100%;object-fit:cover;display:block}
+        #scanCanvas{display:none}
+        .scan-overlay{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
+        .scan-box{width:60%;aspect-ratio:1;border:2px solid rgba(59,130,246,.8);border-radius:12px;
+            position:relative;box-shadow:0 0 0 9999px rgba(0,0,0,.4)}
+        .scan-line{position:absolute;left:8px;right:8px;height:2px;
+            background:linear-gradient(90deg,transparent,var(--blue),transparent);
+            animation:scanMove 2s ease-in-out infinite;top:10%}
+        @keyframes scanMove{0%{top:10%;opacity:1}50%{top:85%;opacity:1}100%{top:10%;opacity:1}}
+        .scan-box::before,.scan-box::after{content:'';position:absolute;width:20px;height:20px}
+        .scan-box::before{top:-2px;left:-2px;border-top:3px solid var(--cyan);border-left:3px solid var(--cyan);border-radius:4px 0 0 0}
+        .scan-box::after{bottom:-2px;right:-2px;border-bottom:3px solid var(--cyan);border-right:3px solid var(--cyan);border-radius:0 0 4px 0}
+
+        .scanner-status{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;
+            border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:13px}
+        .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#475569}
+        .status-dot.scanning{background:var(--green);animation:pulse 1.5s infinite}
+        .status-dot.success{background:var(--green)}
+        .status-dot.error{background:var(--red)}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+        .scanner-btns{display:flex;gap:10px;margin-top:14px}
+        .btn{flex:1;padding:11px;border:none;border-radius:9px;font-size:13px;font-weight:600;
+            font-family:'Sora',sans-serif;cursor:pointer;transition:all .2s}
+        .btn-start{background:linear-gradient(135deg,var(--blue),var(--cyan));color:white}
+        .btn-stop{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5}
+        .btn:hover{opacity:.85}
+        .btn:disabled{opacity:.4;cursor:not-allowed}
+
+        .result-area{min-height:200px}
+        .result-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;
+            min-height:200px;color:var(--muted);text-align:center;gap:12px}
+        .result-placeholder .icon{font-size:48px;opacity:.5}
+        .result-placeholder p{font-size:13px}
+
+        .participant-card{display:none;animation:fadeIn .4s ease}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+        .participant-header{display:flex;align-items:center;gap:16px;padding:18px;
+            background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:12px;margin-bottom:16px}
+        .participant-avatar{width:56px;height:56px;border-radius:14px;
+            background:linear-gradient(135deg,var(--blue),var(--cyan));
+            display:flex;align-items:center;justify-content:center;flex-shrink:0;
+            font-size:20px;font-weight:700;font-family:'Space Mono',monospace}
+        .participant-name{font-size:18px;font-weight:700;color:white;margin-bottom:3px}
+        .participant-meta{font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+
+        .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+        .info-item{padding:12px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:10px}
+        .info-item .label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#475569;margin-bottom:4px}
+        .info-item .value{font-size:14px;font-weight:600;color:#e2e8f0}
+
+        .attendance-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600}
+        .badge-present{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--green)}
+        .badge-absent{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:#f59e0b}
+        .badge-already{background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:var(--blue)}
+
+        .confirm-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--green),#059669);
+            color:white;border:none;border-radius:10px;font-size:15px;font-weight:600;
+            font-family:'Sora',sans-serif;cursor:pointer;transition:opacity .2s;margin-top:4px}
+        .confirm-btn:hover{opacity:.9}
+        .confirm-btn:disabled{background:rgba(255,255,255,.08);color:var(--muted);cursor:default}
+
+        .error-card{display:none;padding:18px;background:rgba(239,68,68,.08);
+            border:1px solid rgba(239,68,68,.25);border-radius:12px;text-align:center;animation:fadeIn .3s ease}
+        .error-card .err-icon{font-size:36px;margin-bottom:10px}
+        .error-card h4{color:#fca5a5;margin-bottom:6px}
+        .error-card p{font-size:13px;color:var(--muted)}
+
+        .manual-section{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.07)}
+        .manual-section h4{font-size:13px;color:var(--muted);margin-bottom:12px;font-weight:500}
+        .manual-row{display:flex;gap:8px}
+        .manual-row input{flex:1;padding:11px 13px;background:rgba(255,255,255,.05);
+            border:1px solid rgba(255,255,255,.1);border-radius:9px;color:white;font-size:13px;
+            font-family:'Space Mono',monospace;outline:none}
+        .manual-row input:focus{border-color:var(--blue)}
+        .manual-row input::placeholder{color:#475569}
+        .btn-parse{padding:11px 16px;background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.3);
+            color:var(--blue);border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;
+            font-family:'Sora',sans-serif;white-space:nowrap;transition:all .2s}
+        .btn-parse:hover{background:rgba(59,130,246,.3)}
+
+        .history-card{grid-column:1/-1}
+        .history-table{width:100%;border-collapse:collapse;font-size:13px}
+        .history-table th{text-align:left;padding:10px 14px;color:var(--muted);font-weight:500;
+            font-size:11px;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.07)}
+        .history-table td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.05);color:#cbd5e1}
+        .history-table tr:hover td{background:rgba(255,255,255,.02)}
+        .history-empty{text-align:center;color:#475569;padding:24px;font-size:13px}
+
+        @media(max-width:768px){.page{grid-template-columns:1fr}.history-card{grid-column:1}.info-grid{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <div class="navbar-left">
+        <div class="nav-logo">🎟️</div>
+        <div><div class="nav-title">EventQR</div><div class="nav-sub">Attendance Scanner</div></div>
+    </div>
+    <a href="/dashboard">← Dashboard</a>
+</div>
+
+<div class="page">
+
+    <!-- LEFT: Scanner -->
+    <div>
+        <div class="card">
+            <div class="card-title">📷 Live QR Scanner</div>
+            <div class="card-desc">Point camera at participant's QR code to auto-scan</div>
+            <div class="scanner-wrap">
+                <video id="cameraFeed" playsinline autoplay muted></video>
+                <canvas id="scanCanvas"></canvas>
+                <div class="scan-overlay">
+                    <div class="scan-box"><div class="scan-line" id="scanLine"></div></div>
+                </div>
+            </div>
+            <div class="scanner-status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Camera not started</span>
+            </div>
+            <div class="scanner-btns">
+                <button class="btn btn-start" id="btnStart" onclick="startCamera()">▶ Start Camera</button>
+                <button class="btn btn-stop"  id="btnStop"  onclick="stopCamera()" disabled>⏹ Stop</button>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:20px">
+            <div class="card-title">⌨️ Manual Entry</div>
+            <div class="card-desc">Type QR data manually if camera is unavailable</div>
+            <div class="manual-row">
+                <input type="text" id="manualInput" placeholder="user:1-event:2"
+                       onkeydown="if(event.key==='Enter') parseManual()">
+                <button class="btn-parse" onclick="parseManual()">Parse →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Result -->
+    <div>
+        <div class="card result-area" id="resultCard">
+            <div class="result-placeholder" id="placeholder">
+                <div class="icon">🎯</div>
+                <p>Scan a QR code to see<br>participant details here</p>
+            </div>
+
+            <div class="participant-card" id="participantPanel">
+                <div class="card-title" style="margin-bottom:16px">✅ Participant Found</div>
+                <div class="participant-header">
+                    <div class="participant-avatar" id="pAvatar">?</div>
+                    <div>
+                        <div class="participant-name" id="pName">—</div>
+                        <div class="participant-meta">
+                            <span id="pEmail">—</span>
+                            <span id="pPhone"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-item"><div class="label">User ID</div><div class="value" id="pUserId">—</div></div>
+                    <div class="info-item"><div class="label">Event ID</div><div class="value" id="pEventId">—</div></div>
+                    <div class="info-item"><div class="label">Event Name</div><div class="value" id="pEventName">—</div></div>
+                    <div class="info-item"><div class="label">Department</div><div class="value" id="pDept">—</div></div>
+                    <div class="info-item"><div class="label">Event Date</div><div class="value" id="pDate">—</div></div>
+                    <div class="info-item"><div class="label">Status</div><div class="value" id="pStatus">—</div></div>
+                </div>
+                <button class="confirm-btn" id="confirmBtn" onclick="confirmAttendance()">✅ Mark as Present</button>
+            </div>
+
+            <div class="error-card" id="errorPanel">
+                <div class="err-icon">❌</div>
+                <h4>Invalid QR Code</h4>
+                <p id="errorMsg">Could not read participant data</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM: History -->
+    <div class="card history-card">
+        <div class="card-title">📋 Session Scan History</div>
+        <div class="card-desc">All scans from this session</div>
+        <table class="history-table">
+            <thead>
+                <tr><th>#</th><th>Name</th><th>User ID</th><th>Event</th><th>Status</th><th>Time</th></tr>
+            </thead>
+            <tbody id="historyBody">
+                <tr><td colspan="6" class="history-empty">No scans yet this session</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<form method="POST" id="flaskForm" style="display:none">
+    <input type="hidden" name="qr_data" id="flaskQrData">
+</form>
+
+<script>
+let stream = null, scanInterval = null, lastScanned = '', lastScannedTime = 0;
+let scanHistory = [], currentQrData = null;
+
+async function startCamera() {
+    try {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: 'environment',
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    advanced: [{ focusMode: 'continuous' }]
+                }
+            });
+        } catch (innerErr) {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+            });
+        }
+        const video = document.getElementById('cameraFeed');
+        video.srcObject = stream;
+        await video.play();
+        setStatus('scanning', '🟢 Scanning... Point at a QR code');
+        document.getElementById('btnStart').disabled = true;
+        document.getElementById('btnStop').disabled  = false;
+        scanInterval = setInterval(scanFrame, 200);
+    } catch (err) {
+        let msg = '❌ Camera access denied.';
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+            msg = '❌ Camera blocked: site is not HTTPS. Use https:// to open this page.';
+        } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+            msg = '❌ Permission denied — click the 🔒 lock icon in address bar and allow Camera.';
+        } else if (err.name === 'NotFoundError') {
+            msg = '❌ No camera found on this device.';
+        } else if (err.name === 'NotReadableError') {
+            msg = '❌ Camera in use by another app. Close it and try again.';
+        } else {
+            msg = '❌ Camera error: ' + err.message;
+        }
+        setStatus('error', msg);
+    }
+}
+
+function stopCamera() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    clearInterval(scanInterval);
+    document.getElementById('cameraFeed').srcObject = null;
+    setStatus('idle', 'Camera stopped');
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnStop').disabled  = true;
+}
+
+function scanFrame() {
+    if (typeof jsQR === 'undefined') {
+        setStatus('error', '❌ QR scanner library load nahi hui. Page reload karein.');
+        return;
+    }
+    const video = document.getElementById('cameraFeed');
+    const canvas = document.getElementById('scanCanvas');
+    if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' });
+    if (code) {
+        const now = Date.now();
+        if (code.data !== lastScanned || now - lastScannedTime > 3000) {
+            lastScanned = code.data; lastScannedTime = now;
+            setStatus('success', '✅ QR detected!');
+            parseQrData(code.data);
+        }
+    }
+}
+
+function parseManual() {
+    const val = document.getElementById('manualInput').value.trim();
+    if (val) parseQrData(val);
+}
+
+function parseQrData(data) {
+    currentQrData = data;
+    const match = data.match(/user:(\d+)-event:(\d+)/);
+    if (!match) { showError('QR format not recognized.<br>Expected: user:ID-event:ID'); return; }
+    const userId = match[1], eventId = match[2];
+    fetch(`/api/participant_info?user_id=${userId}&event_id=${eventId}`)
+        .then(r => r.json())
+        .then(d => { if (d.error) showError(d.error); else showParticipant(d, userId, eventId); })
+        .catch(() => showParticipantBasic(userId, eventId));
+}
+
+function showParticipant(data, userId, eventId) {
+    document.getElementById('placeholder').style.display     = 'none';
+    document.getElementById('errorPanel').style.display      = 'none';
+    document.getElementById('participantPanel').style.display = 'block';
+    document.getElementById('pAvatar').textContent    = (data.name || 'U')[0].toUpperCase();
+    document.getElementById('pName').textContent      = data.name      || '—';
+    document.getElementById('pEmail').textContent     = data.email     || '—';
+    document.getElementById('pPhone').textContent     = data.phone     || '';
+    document.getElementById('pUserId').textContent    = userId;
+    document.getElementById('pEventId').textContent   = eventId;
+    document.getElementById('pEventName').textContent = data.event_title || '—';
+    document.getElementById('pDept').textContent      = data.department  || '—';
+    document.getElementById('pDate').textContent      = data.event_date  || '—';
+    const btn = document.getElementById('confirmBtn');
+    if (data.attendance === 'Present') {
+        document.getElementById('pStatus').innerHTML = '<span class="attendance-badge badge-already">✅ Already Present</span>';
+        btn.disabled = true; btn.textContent = '✅ Already Marked Present';
+    } else {
+        document.getElementById('pStatus').innerHTML = '<span class="attendance-badge badge-absent">⏳ Not Yet Marked</span>';
+        btn.disabled = false; btn.textContent = '✅ Mark as Present';
+    }
+}
+
+function showParticipantBasic(userId, eventId) {
+    document.getElementById('placeholder').style.display     = 'none';
+    document.getElementById('errorPanel').style.display      = 'none';
+    document.getElementById('participantPanel').style.display = 'block';
+    document.getElementById('pAvatar').textContent    = '#';
+    document.getElementById('pName').textContent      = 'User #' + userId;
+    document.getElementById('pEmail').textContent     = '—';
+    document.getElementById('pUserId').textContent    = userId;
+    document.getElementById('pEventId').textContent   = eventId;
+    document.getElementById('pEventName').textContent = 'Event #' + eventId;
+    document.getElementById('pDept').textContent      = '—';
+    document.getElementById('pDate').textContent      = '—';
+    document.getElementById('pStatus').innerHTML      = '<span class="attendance-badge badge-absent">⏳ Not Yet Marked</span>';
+    const btn = document.getElementById('confirmBtn');
+    btn.disabled = false; btn.textContent = '✅ Mark as Present';
+}
+
+function showError(msg) {
+    document.getElementById('placeholder').style.display      = 'none';
+    document.getElementById('participantPanel').style.display = 'none';
+    document.getElementById('errorPanel').style.display       = 'block';
+    document.getElementById('errorMsg').innerHTML = msg;
+}
+
+function confirmAttendance() {
+    if (!currentQrData) return;
+    const btn = document.getElementById('confirmBtn');
+    btn.disabled = true; btn.textContent = '⏳ Marking...';
+    const formData = new FormData();
+    formData.append('qr_data', currentQrData);
+    fetch('/mark_attendance', { method: 'POST', body: formData })
+        .then(r => r.text())
+        .then(html => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const msgEl = doc.querySelector('.message');
+            const msg = msgEl ? msgEl.textContent.trim() : 'Attendance processed';
+            btn.textContent = '✅ ' + msg;
+            document.getElementById('pStatus').innerHTML = '<span class="attendance-badge badge-present">✅ Present</span>';
+            addToHistory(
+                document.getElementById('pName').textContent,
+                document.getElementById('pUserId').textContent,
+                document.getElementById('pEventName').textContent,
+                msg.includes('already') ? 'Already Present' : 'Marked Present'
+            );
+            setTimeout(() => {
+                currentQrData = null;
+                document.getElementById('placeholder').style.display      = 'flex';
+                document.getElementById('participantPanel').style.display = 'none';
+                if (stream) setStatus('scanning', '🟢 Scanning... Point at a QR code');
+            }, 2500);
+        })
+        .catch(() => { btn.textContent = '✅ Submitted'; btn.disabled = false; });
+}
+
+function addToHistory(name, userId, event, status) {
+    const time = new Date().toLocaleTimeString();
+    scanHistory.unshift({ name, userId, event, status, time });
+    document.getElementById('historyBody').innerHTML = scanHistory.map((s, i) => `
+        <tr>
+            <td style="color:#475569;font-family:'Space Mono',monospace">${scanHistory.length - i}</td>
+            <td>${s.name}</td>
+            <td style="font-family:'Space Mono',monospace;color:var(--blue)">${s.userId}</td>
+            <td>${s.event}</td>
+            <td><span class="attendance-badge ${s.status.includes('Already') ? 'badge-already' : 'badge-present'}">${s.status}</span></td>
+            <td style="color:#475569">${s.time}</td>
+        </tr>`).join('');
+}
+
+function setStatus(type, msg) {
+    const dot = document.getElementById('statusDot');
+    dot.className = 'status-dot ' + (type === 'scanning' ? 'scanning' : type === 'success' ? 'success' : type === 'error' ? 'error' : '');
+    document.getElementById('statusText').textContent = msg;
+}
+</script>
+</body>
+</html>
